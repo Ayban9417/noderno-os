@@ -52,9 +52,9 @@ const Sidebar = ({ onNavigate }: SidebarProps) => (
     </nav>
 
     <div className="border-t border-slate-200 px-5 py-4">
-      <p className="text-xs font-medium text-slate-500">Demo seed data</p>
+      <p className="text-xs font-medium text-slate-500">Operational data</p>
       <p className="mt-1 text-xs leading-5 text-slate-500">
-        Prepared for Phase 1 validation.
+        Live + manual sources.
       </p>
     </div>
   </aside>

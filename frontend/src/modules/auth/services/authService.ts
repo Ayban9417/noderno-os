@@ -38,6 +38,29 @@ export const signOut = async (): Promise<void> => {
   }
 };
 
+export const requestPasswordReset = async (
+  email: string,
+  redirectTo: string
+): Promise<void> => {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo,
+  });
+
+  if (error) {
+    throw error;
+  }
+};
+
+export const updatePassword = async (password: string): Promise<void> => {
+  const { error } = await supabase.auth.updateUser({
+    password,
+  });
+
+  if (error) {
+    throw error;
+  }
+};
+
 export const getSession = async (): Promise<Session | null> => {
   const { data, error } = await supabase.auth.getSession();
 
@@ -61,6 +84,8 @@ export const getCurrentUser = async (): Promise<User | null> => {
 export const authService = {
   signIn,
   signOut,
+  requestPasswordReset,
+  updatePassword,
   getSession,
   getCurrentUser,
 };

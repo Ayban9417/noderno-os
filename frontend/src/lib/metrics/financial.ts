@@ -1,9 +1,9 @@
 import type { Expense, RevenueRecord } from "../../types/business";
 
 const technologyRevenueCategories = new Set([
-  "client-iot",
   "iot",
   "aiot",
+  "product",
   "proprietary-product",
 ]);
 
@@ -15,8 +15,16 @@ export const sumExpenses = (expenses: Expense[]) =>
 
 export const sumDirectCosts = (expenses: Expense[]) =>
   expenses
-    .filter((expense) => expense.isDirectCost || expense.category === "direct-cost")
+    .filter(
+      (expense) =>
+        expense.isDirectCost ||
+        expense.category === "direct-cost" ||
+        expense.category === "direct_delivery"
+    )
     .reduce((total, expense) => total + expense.amount, 0);
+
+export const sumRevenueDirectCosts = (records: RevenueRecord[]) =>
+  records.reduce((total, record) => total + (record.directCost ?? 0), 0);
 
 export const sumRDSpend = (expenses: Expense[]) =>
   expenses

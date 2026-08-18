@@ -23,10 +23,13 @@ type CommandCenterSectionsProps = {
 export const DemoDataNotice = ({ viewModel }: CommandCenterSectionsProps) => (
   <div className="flex flex-col gap-3 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-900 sm:flex-row sm:items-center sm:justify-between">
     <p>
-      Demo seed data is being used for Phase 1. Metrics are calculated from records,
-      not hardcoded dashboard values.
+      {viewModel.dataMode === "live-hybrid"
+        ? "Live operational records power finance, sales, delivery, R&D, risks and decisions. Safety, strategy and CEO priorities remain manual/demo in v0.3."
+        : "Demo seed data is being used for Phase 1. Metrics are calculated from records, not hardcoded dashboard values."}
     </p>
-    <span className="font-semibold">{viewModel.reportingPeriod.mode}</span>
+    <span className="font-semibold">
+      {viewModel.dataMode === "live-hybrid" ? "LIVE + MANUAL" : viewModel.reportingPeriod.mode}
+    </span>
   </div>
 );
 
