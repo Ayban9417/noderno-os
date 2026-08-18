@@ -9,20 +9,34 @@ export type Priority = "low" | "medium" | "high" | "urgent";
 
 export type RevenueCategory =
   | "website"
+  | "web"
   | "custom-software"
+  | "software"
   | "automation"
   | "client-iot"
   | "iot"
   | "aiot"
-  | "proprietary-product";
+  | "proprietary-product"
+  | "product"
+  | "maintenance"
+  | "consulting"
+  | "other";
 
 export type ExpenseCategory =
   | "direct-cost"
+  | "direct_delivery"
   | "operations"
   | "sales"
+  | "sales_marketing"
   | "rd"
   | "product"
-  | "admin";
+  | "admin"
+  | "payroll"
+  | "software_tools"
+  | "cloud"
+  | "hardware"
+  | "legal_admin"
+  | "other";
 
 export type Client = {
   id: string;
@@ -34,11 +48,14 @@ export type Client = {
 export type RevenueRecord = {
   id: string;
   clientId?: string;
+  projectId?: string;
   productId?: string;
   date: string;
   description: string;
   category: RevenueCategory;
   amount: number;
+  directCost?: number;
+  currency?: string;
 };
 
 export type Expense = {
@@ -48,8 +65,10 @@ export type Expense = {
   category: ExpenseCategory;
   amount: number;
   isDirectCost?: boolean;
+  projectId?: string;
   programId?: string;
   productId?: string;
+  currency?: string;
 };
 
 export type Opportunity = {
@@ -61,6 +80,9 @@ export type Opportunity = {
   stage: "lead" | "qualified" | "proposal" | "negotiation" | "won" | "lost";
   expectedCloseDate: string;
   owner: string;
+  clientName?: string;
+  source?: string;
+  notes?: string;
 };
 
 export type Milestone = {
@@ -73,13 +95,19 @@ export type Milestone = {
 export type Project = {
   id: string;
   clientId?: string;
+  clientName?: string;
   name: string;
-  type: "service" | "automation" | "client-iot" | "internal";
-  status: "active" | "paused" | "completed" | "at-risk";
+  type: "website" | "software" | "service" | "automation" | "client-iot" | "client_iot" | "internal" | "other";
+  status: "planned" | "active" | "paused" | "on_hold" | "completed" | "cancelled" | "at-risk";
   revenueBudget: number;
   directCostBudget: number;
+  actualDirectCost?: number;
+  riskState?: "normal" | "at_risk" | "critical";
   milestones: Milestone[];
   owner: string;
+  startDate?: string;
+  targetEndDate?: string;
+  currency?: string;
 };
 
 export type Experiment = {
@@ -103,9 +131,13 @@ export type RDProgram = {
   id: string;
   title: string;
   area: "iot" | "aiot" | "embedded" | "connectivity" | "hardware" | "ai";
-  status: "active" | "paused" | "completed";
+  status: "planned" | "active" | "paused" | "completed" | "cancelled";
   owner: string;
   monthlySpend: number;
+  budget?: number;
+  description?: string;
+  startDate?: string;
+  targetEndDate?: string;
   experiments: Experiment[];
   findings: Finding[];
 };
@@ -159,6 +191,7 @@ export type Risk = {
   owner: string;
   mitigation: string;
   trigger: string;
+  reviewDate?: string;
   status: "open" | "monitoring" | "mitigating" | "closed";
 };
 

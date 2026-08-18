@@ -22,6 +22,7 @@ import {
   calculateTechnologyRevenueRatio,
   sumDirectCosts,
   sumRDSpend,
+  sumRevenueDirectCosts,
   sumRevenue,
 } from "../../../lib/metrics/financial";
 import {
@@ -54,6 +55,18 @@ import type {
   Risk,
 } from "../../../types/business";
 
+type CommandCenterInput = {
+  live?: boolean;
+  cashBalance?: number | null;
+  revenueRecords?: typeof revenueRecords;
+  expenses?: typeof expenses;
+  opportunities?: typeof opportunities;
+  projects?: typeof projects;
+  rdPrograms?: typeof rdPrograms;
+  risks?: typeof risks;
+  decisions?: typeof decisions;
+};
+
 export type ExecutiveMetric = {
   id: string;
   label: string;
@@ -71,6 +84,7 @@ export type HealthArea = HealthRuleResult & {
 };
 
 export type CommandCenterViewModel = {
+  dataMode: "live-hybrid" | "demo-seed";
   reportingPeriod: typeof reportingPeriod;
   assumptions: string[];
   executiveMetrics: ExecutiveMetric[];
@@ -119,45 +133,54 @@ const getCurrentGate = (product: Product) =>
 const getNextGate = (product: Product) =>
   product.gates.find((gate) => gate.status === "next") ?? null;
 
-export const buildCommandCenterViewModel = (): CommandCenterViewModel => {
-  const revenue = sumRevenue(revenueRecords);
-  const directCosts = sumDirectCosts(expenses);
+export const buildCommandCenterViewModel = (
+  input: CommandCenterInput = {}
+): CommandCenterViewModel => {
+  const revenueSource = input.revenueRecords ?? revenueRecords;
+  const expenseSource = input.expenses ?? expenses;
+  const opportunitySource = input.opportunities ?? opportunities;
+  const projectSource = input.projects ?? projects;
+  const rdProgramSource = input.rdPrograms ?? rdPrograms;
+  const riskSource = input.risks ?? risks;
+  const decisionSource = input.decisions ?? decisions;
+  const cashBalance = input.cashBalance ?? (input.live ? null : companySnapshot.cashBalance);
+
+  const revenue = sumRevenue(revenueSource);
+  const directCosts = sumRevenueDirectCosts(revenueSource) || sumDirectCosts(expenseSource);
   const grossProfit = calculateGrossProfit(revenue, directCosts);
   const grossMargin = calculateGrossMargin(revenue, directCosts);
-  const rdSpend = sumRDSpend(expenses);
+  const rdSpend = sumRDSpend(expenseSource);
   const rdIntensity = calculateRDIntensity(rdSpend, grossProfit ?? 0);
-  const technologyRevenueRatio = calculateTechnologyRevenueRatio(revenueRecords);
+  const technologyRevenueRatio = calculateTechnologyRevenueRatio(revenueSource);
   const averageMonthlyNetBurn = calculateAverageMonthlyNetBurn(
-    revenueRecords,
-    expenses
+    revenueSource,
+    expenseSource
   );
-  const runwayMonths = calculateRunwayMonths(
-    companySnapshot.cashBalance,
-    averageMonthlyNetBurn ?? 0
-  );
+  const runwayMonths =
+    cashBalance === null ? null : calculateRunwayMonths(cashBalance, averageMonthlyNetBurn ?? 0);
 
-  const totalPipeline = calculateTotalOpenPipeline(opportunities);
-  const weightedPipeline = calculateWeightedPipeline(opportunities);
-  const qualifiedLeads = countOpportunitiesByStage(opportunities, "qualified");
-  const activeProposals = countOpportunitiesByStage(opportunities, "proposal");
-  const wonThisMonth = countOpportunitiesByStage(opportunities, "won");
+  const totalPipeline = calculateTotalOpenPipeline(opportunitySource);
+  const weightedPipeline = calculateWeightedPipeline(opportunitySource);
+  const qualifiedLeads = countOpportunitiesByStage(opportunitySource, "qualified");
+  const activeProposals = countOpportunitiesByStage(opportunitySource, "proposal");
+  const wonThisMonth = countOpportunitiesByStage(opportunitySource, "won");
   const pipelineCoverage = calculatePipelineCoverage(
     weightedPipeline,
     reportingPeriod.futureRevenueTarget
   );
 
-  const activeProjects = projects.filter(
+  const activeProjects = projectSource.filter(
     (project) => project.status === "active" || project.status === "at-risk"
   );
-  const atRiskProjects = projects.filter((project) => project.status === "at-risk");
-  const overdueMilestones = getOverdueMilestones(projects);
-  const upcomingMilestones = getUpcomingMilestones(projects);
-  const averageGrossMargin = calculateAverageProjectGrossMargin(projects);
-  const projectRiskRate = calculateProjectRiskRate(projects);
+  const atRiskProjects = projectSource.filter((project) => project.status === "at-risk");
+  const overdueMilestones = getOverdueMilestones(projectSource);
+  const upcomingMilestones = getUpcomingMilestones(projectSource);
+  const averageGrossMargin = calculateAverageProjectGrossMargin(projectSource);
+  const projectRiskRate = calculateProjectRiskRate(projectSource);
 
-  const activePrograms = rdPrograms.filter((program) => program.status === "active");
-  const allExperiments = rdPrograms.flatMap((program) => program.experiments);
-  const allFindings = rdPrograms.flatMap((program) => program.findings);
+  const activePrograms = rdProgramSource.filter((program) => program.status === "active");
+  const allExperiments = rdProgramSource.flatMap((program) => program.experiments);
+  const allFindings = rdProgramSource.flatMap((program) => program.findings);
   const activeExperiments = allExperiments.filter(
     (experiment) => experiment.status === "active"
   ).length;
@@ -184,6 +207,7 @@ export const buildCommandCenterViewModel = (): CommandCenterViewModel => {
   );
 
   return {
+    dataMode: input.live ? "live-hybrid" : "demo-seed",
     reportingPeriod,
     assumptions: healthAssumptions,
     executiveMetrics: [
@@ -191,17 +215,22 @@ export const buildCommandCenterViewModel = (): CommandCenterViewModel => {
         id: "revenue-mtd",
         label: "Revenue MTD",
         value: formatCurrency(revenue),
-        context: "Service and technology revenue recognized this month.",
-        trend: "+14% vs July demo baseline",
+        context: input.live
+          ? "Live recognized revenue from revenue records."
+          : "Service and technology revenue recognized this month.",
+        trend: input.live ? undefined : "+14% vs July demo baseline",
         status: "healthy",
         help: "Calculated from RevenueRecord entries in the current reporting period.",
       },
       {
         id: "cash-balance",
         label: "Cash Balance",
-        value: formatCurrency(companySnapshot.cashBalance),
-        context: "Operating cash available for survival and R&D discipline.",
+        value: formatCurrency(cashBalance),
+        context: input.live
+          ? "Manual cash account tracking is not implemented in v0.3."
+          : "Operating cash available for survival and R&D discipline.",
         status: financeHealth.status,
+        unavailable: cashBalance === null,
       },
       {
         id: "runway",
@@ -277,10 +306,10 @@ export const buildCommandCenterViewModel = (): CommandCenterViewModel => {
     },
     objectives,
     priorities: ceoPriorities,
-    topRisks: [...risks]
+    topRisks: [...riskSource]
       .sort((left, right) => riskOrder[right.severity] - riskOrder[left.severity])
       .slice(0, 4),
-    decisionsRequired: decisions
+    decisionsRequired: decisionSource
       .filter((decision) => decision.status === "open")
       .sort((left, right) => {
         const priorityOrder = { urgent: 4, high: 3, medium: 2, low: 1 };

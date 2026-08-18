@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 
 import { useAuthStore } from "../store/authStore";
@@ -90,6 +91,15 @@ const LoginPage = () => {
                 placeholder="Enter your password"
               />
             </div>
+          </div>
+
+          <div className="flex justify-end">
+            <Link
+              to="/forgot-password"
+              className="text-sm font-medium text-indigo-600 hover:text-indigo-700"
+            >
+              Forgot password?
+            </Link>
           </div>
 
           {errorMessage ? (

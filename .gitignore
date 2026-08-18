@@ -1,0 +1,5 @@
+node_modules/
+frontend/.env
+frontend/.env.local
+frontend/.env.*.local
+supabase/.temp/
